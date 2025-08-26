@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>German Relative Clauses Interactive Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        /* Custom styles for highlighting and animations */
+        .pronoun-highlight {
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0 2px;
+            border-radius: 3px;
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .pronoun-highlight::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: currentColor;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+        
+        .pronoun-highlight:hover::after {
+            transform: scaleX(1);
+        }
+        
+        .verb-highlight {
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            padding: 0 2px;
+            border-radius: 3px;
+            background-color: rgba(255, 215, 0, 0.3);
+        }
+        
+        .verb-highlight::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            background: rgba(255, 215, 0, 0.3);
+            border-radius: 4px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .verb-highlight:hover::before {
+            opacity: 1;
+        }
+        
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .tooltip.active {
+            opacity: 1;
+        }
+        
+        .word-box {
+            display: inline-block;
+            padding: 8px 12px;
+            margin: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .word-box:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .word-box.draggable {
+            background: rgba(255, 215, 0, 0.3);
+            font-weight: bold;
+            cursor: grab;
+        }
+        
+        .word-box.draggable:active {
+            cursor: grabbing;
+        }
+        
+        .drop-zone {
+            min-height: 50px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .drop-zone.drag-over {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: #ffd700;
+        }
+        
+        .drop-zone.correct {
+            background: rgba(38, 222, 129, 0.2);
+            border-color: #26de81;
+        }
+        
+        .drop-zone.incorrect {
+            background: rgba(255, 107, 107, 0.2);
+            border-color: #ff6b6b;
+        }
+        
+        .sentence-builder {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .explanation-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #ffd700;
+            transition: all 0.3s ease;
+        }
+        
+        .explanation-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+        
+        .approach-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        
+        .approach-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .approach-button.active {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: #ffd700;
+        }
+        
+        .animation-container {
+            position: relative;
+            height: 200px;
+            margin: 20px 0;
+            overflow: hidden;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .arrow {
+            position: absolute;
+            width: 100px;
+            height: 2px;
+            background: #ffd700;
+            transform-origin: left center;
+            opacity: 0;
+        }
+        
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 10px solid #ffd700;
+        }
+        
+        .translation {
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 8px;
+            font-size: 0.9em;
+        }
+        
+        .word-segment {
+            display: inline-block;
+            margin: 0 3px;
+        }
+        
+        .insight-box {
+            background: rgba(255, 215, 0, 0.1);
+            border-left: 3px solid #ffd700;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .emoji-icon {
+            font-size: 1.2em;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        /* Quote styles for explanations */
+        .quote-box {
+            position: relative;
+            padding: 20px 25px;
+            margin: 15px 0;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .quote-box::before {
+            content: '"';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 60px;
+            line-height: 1;
+            opacity: 0.2;
+        }
+        
+        .quote-box h2 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .quote-box p {
+            margin-bottom: 0;
+        }
+        
+        /* Drag and drop styles */
+        .draggable {
+            width: auto;
+            height: auto;
+            padding: 10px;
+            margin: 5px;
+            background-color: rgba(255, 215, 0, 0.3);
+            cursor: grab;
+            border-radius: 6px;
+            display: inline-block;
+        }
+        
+        .draggable:active {
+            cursor: grabbing;
+        }
+        
+        .dropzone {
+            width: 120px;
+            height: 50px;
+            margin: 5px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            padding: 5px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .dropzone.drag-over {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: #ffd700;
+        }
+        
+        .correct {
+            background-color: rgba(38, 222, 129, 0.2);
+            border-color: #26de81;
+        }
+        
+        .incorrect {
+            background-color: rgba(255, 107, 107, 0.2);
+            border-color: #ff6b6b;
+        }
+        
+        /* Interactive explanation box */
+        .interactive-explanation {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 100;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 to-purple-900 text-white min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-yellow-300 to-yellow-500">
+                Deutsche Relativsätze
+            </h1>
+            <p class="text-xl text-purple-200">Interaktives Lernen mit visuellen Erklärungen</p>
+        </header>
+        <main>
+            <!-- Lesson Selection -->
+            <section class="mb-12">
+                <h2 class="text-2xl font-bold mb-6 text-center">Lektion auswählen</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="lessonCards">
+                    <!-- Lesson cards will be dynamically generated -->
+                </div>
+            </section>
+            <!-- Lesson Content -->
+            <section id="lessonContent" class="hidden">
+                <div class="bg-white/10 backdrop-blur-lg rounded-xl p-6 mb-8">
+                    <div class="flex flex-wrap items-center justify-between mb-6">
+                        <h2 id="lessonTitle" class="text-3xl font-bold"></h2>
+                        <button id="backButton" class="px-4 py-2 bg-purple-700 hover:bg-purple-600 rounded-lg transition">
+                            ← Zurück zu den Lektionen
+                        </button>
+                    </div>
+                    
+                    <!-- Explanation Section (Top) -->
+                    <div class="mb-8">
+                        <div class="bg-white/10 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold mb-4 text-yellow-300">Erklärung</h3>
+                            <div id="explanationContent"></div>
+                        </div>
+                        
+                        <div class="bg-white/10 rounded-xl p-6">
+                            <h3 class="text-xl font-bold mb-4 text-yellow-300">Lernansätze</h3>
+                            <div class="flex flex-wrap">
+                                <button class="approach-button" data-approach="step-by-step">Schritt für Schritt</button>
+                                <button class="approach-button" data-approach="color-coding">Farbkodierung</button>
+                                <button class="approach-button" data-approach="interactive">Interaktiv</button>
+                                <button class="approach-button" data-approach="quiz">Ziehen & Ablegen Quiz</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Examples Section (Bottom) -->
+                    <div>
+                        <div class="bg-white/10 rounded-xl p-6 mb-6">
+                            <h3 class="text-xl font-bold mb-4 text-yellow-300">Beispiele</h3>
+                            <div id="examplesContainer" class="space-y-6">
+                                <!-- Examples will be dynamically generated -->
+                            </div>
+                        </div>
+                        
+                        <!-- Animation Container -->
+                        <div id="animationContainer" class="hidden">
+                            <div class="animation-container">
+                                <div id="sentenceAnimation" class="flex items-center justify-center h-full text-2xl flex-wrap">
+                                    <!-- Animation content will be inserted here -->
+                                </div>
+                                <div class="arrow" id="verbArrow"></div>
+                            </div>
+                            <div id="animationControls" class="flex justify-center mt-4 space-x-4">
+                                <button id="playAnimation" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg transition">
+                                    Animation abspielen
+                                </button>
+                                <button id="resetAnimation" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                                    Zurücksetzen
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Drag & Drop Quiz -->
+                        <div id="quizContainer" class="hidden">
+                            <div class="bg-white/10 rounded-xl p-6">
+                                <h3 class="text-xl font-bold mb-4 text-yellow-300">Ziehen Sie das Verb an das Ende des Satzes</h3>
+                                <div id="sentenceBuilder" class="sentence-builder">
+                                    <!-- Sentence parts will be inserted here -->
+                                </div>
+                                <div id="dropZone" class="drop-zone">
+                                    Verb hier ablegen
+                                </div>
+                                <div id="quizFeedback" class="mt-4 hidden">
+                                    <!-- Feedback will be shown here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <!-- Tooltip -->
+    <div id="tooltip" class="tooltip"></div>
+     <footer class="footer">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+        <div style="font-size: 1.2rem; font-weight: bold;">
+            Deutsche Präpositionen &nbsp; <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div style="font-size: 0.95rem;">
+            © 2025 Alle Rechte vorbehalten von Propega sp. z O.O.
+        </div>
+        <div style="font-size: 1.1rem; color: #f59e0b;">
+            Lernen macht Spaß! &nbsp; <span style="font-size:1.3rem;">📚🌍</span>
+        </div>
+    </div>
+</footer>
+
+    <script>
+        // Lesson data
+        const lessons = [
+            {
+                id: 1,
+title: "Nominativ",
+subtitle: "der, die, das, die",
+description: "Das Relativpronomen ist das Subjekt des Relativsatzes. Das Verb steht im Relativsatz immer am Ende.",
+germanExplanation: "📝 Das Relativpronomen steht im Nominativ, wenn es im Relativsatz das Subjekt ist.<br>Es richtet sich in Genus und Numerus nach dem Bezugswort im Hauptsatz.<br><br>⚠️ Wichtig: Im Relativsatz steht das finite Verb immer am Ende.<br><br>💡 Relativsätze geben zusätzliche Informationen über ein Nomen<br>und beantworten Fragen wie ‚Welcher?‘ oder ‚Was für einer?‘",
+azerbaijanExplanation: "📝 Nisbi əvəzlik nisbi cümlədə mübtəda rolunu oynayanda Nominativ halda olur.<br>O, əsas cümlədəki istinad sözünün cinsinə və sayına uyğun gəlir.<br><br>⚠️ Vacib: Nisbi cümlədə xəbərin feli həmişə sonda yerləşir.<br><br>💡 Nisbi cümlələr isim haqqında əlavə məlumat verir<br>və ‚Hansıdır?‘ və ya ‚Necə biri?‘ suallarına cavab olur.",
+importance: "🌟 Der Nominativ ist die Grundlage für Relativsätze, in denen das Relativpronomen Subjekt ist.<br>Ohne Relativsätze wären unsere Aussagen kurz und unverbunden;<br>durch sie wird die Sprache präziser und ausdrucksstärker.",
+azerbaijanImportance: "🌟 Nominativ forması nisbi cümlələrin əsasıdır.<br>Nisbi cümlələr olmadıqda ifadələr çox qısa və əlaqəsiz olar;<br>onların köməyi ilə dilimiz daha dəqiq və təsirli olur.",
+                examples: [
+                    {
+                        german: "Das ist der Mann, der singt.",
+                        azerbaijan: "Bu, oxuyan kişidir."
+                    },
+                    {
+                        german: "Ich sehe die Frau, die lacht.",
+                        azerbaijan: "Mən gülən qadını görürəm."
+                    },
+                    {
+                        german: "Das ist das Kind, das weint.",
+                        azerbaijan: "Bu, ağlayan uşağdır."
+                    },
+                    {
+                        german: "Hier sind die Bücher, die neu sind.",
+                        azerbaijan: "Burada yeni kitablar var."
+                    },
+                    {
+                        german: "Der Lehrer, der Deutsch unterrichtet, ist sehr nett.",
+                        azerbaijan: "Almanca tədris edən müəllim çox mehribandır."
+                    },
+                    {
+                        german: "Die Studentin, die immer fleißig lernt, bekommt gute Noten.",
+                        azerbaijan: "Həmişə səyli öyrənən tələbə yaxşı qiymətlər alır."
+                    },
+                    {
+                        german: "Das Restaurant, das gestern geöffnet hat, ist sehr beliebt.",
+                        azerbaijan: "Dünən açılan restoran çox məşhurdur."
+                    },
+                    {
+                        german: "Die Kinder, die im Park spielen, sind sehr laut.",
+                        azerbaijan: "Parkda oynayan uşaqlar çox səs-küylüdür."
+                    },
+                    {
+                        german: "Der Arzt, der in diesem Krankenhaus arbeitet, ist mein Onkel.",
+                        azerbaijan: "Bu xəstəxanada işləyən həkim mənim əmidir."
+                    },
+                    {
+                        german: "Die Bibliothek, die montags geschlossen ist, öffnet um neun Uhr.",
+                        azerbaijan: "Bazar ertəsi bağlı olan kitabxana saat doqda açılır."
+                    },
+                    {
+                        german: "Das Auto, das vor dem Haus steht, gehört meinem Nachbarn.",
+                        azerbaijan: "Evin qabağında dayanan avtomobil mənim qonşuma məxsusdur."
+                    },
+                    {
+                        german: "Die Touristen, die aus Japan kommen, besuchen das Museum.",
+                        azerbaijan: "Yaponiyadan gələn turistlər muzeyi ziyarət edir."
+                    },
+                    {
+                        german: "Der Computer, der auf dem Tisch steht, funktioniert nicht mehr.",
+                        azerbaijan: "Masa üstündə dayanan kompüter artıq işləmir."
+                    },
+                    {
+                        german: "Die Wohnung, die sehr teuer ist, hat drei Zimmer.",
+                        azerbaijan: "Çox bahalı olan mənzil üç otaqlıdır."
+                    },
+                    {
+                        german: "Das Konzert, das heute Abend stattfindet, ist bereits ausverkauft.",
+                        azerbaijan: "Bu axşam baş verəcək konsert artıq satılmışdır."
+                    },
+                    {
+                        german: "Der Mann, der jeden Tag joggen geht, ist sehr fit.",
+                        azerbaijan: "Hər gün yürüşə gedən kişi çox formadadır."
+                    },
+                    {
+                        german: "Die Firma, die umweltfreundliche Produkte herstellt, expandiert schnell.",
+                        azerbaijan: "Ekoloji cəhətdən dost məhsullar istehsal edən şirkət sürətlə genişlənir."
+                    },
+                    {
+                        german: "Das Buch, das letzten Monat erschienen ist, steht auf der Bestsellerliste.",
+                        azerbaijan: "Keçən ay nəşr olunan kitab bestseller siyahısındadır."
+                    },
+                    {
+                        german: "Die Universität, die für ihre Forschung bekannt ist, zieht viele internationale Studenten an.",
+                        azerbaijan: "Tədqiqatları ilə tanınan universitet çox sayda beynəlxalq tələbə cəlb edir."
+                    },
+                    {
+                        german: "Der Wissenschaftler, der den Nobelpreis gewonnen hat, hält heute einen Vortrag, der sehr interessant sein wird.",
+                        azerbaijan: "Nobel mükafatını qazanmış alim bu gün çox maraqlı olacaq bir mühazirə edəcək."
+                    }
+                ],
+                color: "#ff6b6b"
+            },
+            {
+                id: 2,
+title: "Akkusativ",
+subtitle: "den, die, das, die",
+description: "Das Relativpronomen steht im Akkusativ, wenn es im Relativsatz die Rolle des direkten Objekts übernimmt. Das Verb steht im Relativsatz immer am Ende.",
+germanExplanation: "📝 Das Relativpronomen steht im Akkusativ, wenn es im Relativsatz das direkte Objekt ist.<br>Es richtet sich in Genus und Numerus nach dem Bezugswort im Hauptsatz.<br><br>⚠️ Wichtig: Auch im Akkusativ bleibt das Relativpronomen im Relativsatz am Satzanfang, das Verb steht am Ende.<br><br>💡 Relativsätze im Akkusativ beantworten oft die Frage ‚Wen?‘ oder ‚Was?‘",
+azerbaijanExplanation: "📝 Nisbi əvəzlik nisbi cümlədə təsirli (birbaşa) tamamlıq rolunu oynayanda Akkusativ halda olur.<br>O, əsas cümlədəki istinad sözünün cinsinə və sayına uyğun gəlir.<br><br>⚠️ Vacib: Akkusativdə də nisbi əvəzlik cümlənin əvvəlində işlənir, fel isə sonda gəlir.<br><br>💡 Akkusativdakı nisbi cümlələr adətən ‚Kimi?‘ və ya ‚Nəyi?‘ suallarına cavab verir.",
+importance: "🌟 Der Akkusativ ist entscheidend, um Relativsätze zu bilden, in denen etwas genauer beschrieben wird, das im Satz als Objekt vorkommt.<br>Damit können wir genau sagen, wen oder was wir meinen.",
+azerbaijanImportance: "🌟 Akkusativ, obyekt mövqeyindəki isimlər haqqında nisbi cümlə qurmaq üçün əsasdır.<br>Onun vasitəsilə kimdən və ya nədən danışdığımız dəqiq müəyyən olunur.",
+                examples: [
+                    {
+                        german: "Ich kenne den Mann, den du siehst.",
+                        azerbaijan: "Mən sənin gördüyün kişini tanıyıram."
+                    },
+                    {
+                        german: "Das ist die Frau, die er liebt.",
+                        azerbaijan: "Bu, onun sevdiyi qadındır."
+                    },
+                    {
+                        german: "Hier ist das Buch, das ich lese.",
+                        azerbaijan: "Burada mənim oxuduğum kitabdır."
+                    },
+                    {
+                        german: "Wo sind die Schlüssel, die du suchst?",
+                        azerbaijan: "Sənin axtardığın açarlar haradadır?"
+                    },
+                    {
+                        german: "Der Film, den wir gesehen haben, war sehr spannend.",
+                        azerbaijan: "Bizim baxdığımız film çox maraqlı idi."
+                    },
+                    {
+                        german: "Die Pizza, die ich bestellt habe, schmeckt ausgezeichnet.",
+                        azerbaijan: "Mənim sifariş etdiyim pizza əla dadır."
+                    },
+                    {
+                        german: "Das Geschenk, das sie gekauft hat, ist sehr teuer.",
+                        azerbaijan: "Onun aldığı hədiyyə çox bahadır."
+                    },
+                    {
+                        german: "Die Nachrichten, die er gehört hat, waren schockierend.",
+                        azerbaijan: "Onun eşitdiyi xəbərlər şok edici idi."
+                    },
+                    {
+                        german: "Der Kaffee, den sie trinkt, kommt aus Kolumbien.",
+                        azerbaijan: "O, içdiyi qəhvə Kolumbiyadan gəlir."
+                    },
+                    {
+                        german: "Die E-Mail, die ich geschrieben habe, ist noch nicht angekommen.",
+                        azerbaijan: "Mənim yazdığım e-poçt hələ çatmayıb."
+                    },
+                    {
+                        german: "Das Handy, das er verloren hat, war brandneu.",
+                        azerbaijan: "Onun itirdiyi mobil telefon tamamilə yeniydi."
+                    },
+                    {
+                        german: "Die Musik, die wir hören, ist klassisch.",
+                        azerbaijan: "Bizim eşitdiyimiz musiqi klassikdir."
+                    },
+                    {
+                        german: "Der Kuchen, den meine Mutter gebacken hat, ist köstlich.",
+                        azerbaijan: "Anamın bişirdiyi tort çox ləzzətlidir."
+                    },
+                    {
+                        german: "Die Prüfung, die alle Studenten fürchten, findet morgen statt.",
+                        azerbaijan: "Bütün tələbələrin qorxduğu imtahan sabah baş tutacaq."
+                    },
+                    {
+                        german: "Das Projekt, das unser Team entwickelt hat, wird nächste Woche präsentiert.",
+                        azerbaijan: "Komandamızın inkişaf etdirdiyi layihə növbəti həftə təqdim olunacaq."
+                    },
+                    {
+                        german: "Die Medikamente, die der Arzt verschrieben hat, helfen sehr gut.",
+                        azerbaijan: "Həkimin təyin etdiyi dərmanlar çox yaxşı kömək edir."
+                    },
+                    {
+                        german: "Der Roman, den die Kritiker gelobt haben, wurde verfilmt.",
+                        azerbaijan: "Tənqidçilərin tərif etdiyi roman filmə uyğunlaşdırılmışdır."
+                    },
+                    {
+                        german: "Die Software, die wir installiert haben, macht die Arbeit viel einfacher.",
+                        azerbaijan: "Bizim quraşdırdığımız proqram təminatı işi çox asanlaşdırır."
+                    },
+                    {
+                        german: "Das Restaurant, das alle Touristen besuchen möchten, ist immer ausgebucht.",
+                        azerbaijan: "Bütün turistlərin ziyarət etmək istədiyi restoran həmişə doludur."
+                    },
+                    {
+                        german: "Die Entscheidung, die der Vorstand getroffen hat, wird das Unternehmen verändern, das wir alle kennen und schätzen.",
+                        azerbaijan: "İdarə heyətinin verdiyi qərar bizim hamımızın tanıdığı və qiymət verdiyi şirkəti dəyişdirəcək."
+                    }
+                ],
+                color: "#4ecdc4"
+            },
+            {
+                id: 3,
+title: "Dativ",
+subtitle: "dem, der, dem, denen",
+description: "Das Relativpronomen steht im Dativ, wenn es im Relativsatz die Rolle des indirekten Objekts übernimmt. Das Verb steht im Relativsatz immer am Ende.",
+germanExplanation: "📝 Das Relativpronomen steht im Dativ, wenn es im Relativsatz das indirekte Objekt ist.<br>Es richtet sich in Genus und Numerus nach dem Bezugswort im Hauptsatz.<br><br>⚠️ Wichtig: Das Verb im Relativsatz steht immer am Ende, unabhängig vom Fall.<br><br>💡 Relativsätze im Dativ beantworten typische Fragen wie ‚Wem?‘",
+azerbaijanExplanation: "📝 Nisbi əvəzlik nisbi cümlədə dolayı tamamlıq rolunu oynayanda Dativ halda olur.<br>O, əsas cümlədəki istinad sözünün cinsinə və sayına uyğun gəlir.<br><br>⚠️ Vacib: Nisbi cümlədə fel həmişə sonunda yerləşir, hansı halda işlənməsindən asılı olmayaraq.<br><br>💡 Dativdəki nisbi cümlələr adətən ‚Kimə?‘ sualına cavab verir.",
+importance: "🌟 Der Dativ ist besonders wichtig, um Relativsätze zu bilden, in denen wir die Empfänger einer Handlung oder die Beteiligten genauer beschreiben.<br>Er macht unsere Aussagen präziser und verständlicher.",
+azerbaijanImportance: "🌟 Dativ nisbi cümlələrdə hərəkətin ünvanlandığı və ya iştirakçıyı dəqiq göstərmək üçün əsasdır.<br>Onun köməyi ilə cümlələr daha aydın və dəqiq olur.",
+                examples: [
+                    {
+                        german: "Das ist der Mann, dem ich helfe.",
+                        azerbaijan: "Bu, mənim kömək etdiyim kişidir."
+                    },
+                    {
+                        german: "Sie ist die Frau, der ich vertraue.",
+                        azerbaijan: "O, mənim güvəndiyim qadındır."
+                    },
+                    {
+                        german: "Das ist das Kind, dem ich folge.",
+                        azerbaijan: "Bu, mənim izlədiyim uşağdır."
+                    },
+                    {
+                        german: "Hier sind die Leute, denen ich danke.",
+                        azerbaijan: "Burada mənim təşəkkür etdiyim insanlar var."
+                    },
+                    {
+                        german: "Der Freund, dem ich schreibe, wohnt in München.",
+                        azerbaijan: "Mənim yazdığım dost Münhendə yaşayır."
+                    },
+                    {
+                        german: "Die Nachbarin, der ich jeden Tag begegne, ist sehr freundlich.",
+                        azerbaijan: "Hər gün rastlaşdığım qonşu qadın çox mehribandır."
+                    },
+                    {
+                        german: "Das Baby, dem die Mutter singt, schläft friedlich.",
+                        azerbaijan: "Anasının mahnı oxuduğu körpə sülhlə yatır."
+                    },
+                    {
+                        german: "Die Kollegen, denen er geholfen hat, sind sehr dankbar.",
+                        azerbaijan: "Ona kömək etdiyi həmkarlar çox minnətdardır."
+                    },
+                    {
+                        german: "Der Patient, dem der Arzt das Medikament gibt, fühlt sich besser.",
+                        azerbaijan: "Həkimin dərman verdiyi xəstə özünü daha yaxşı hiss edir."
+                    },
+                    {
+                        german: "Die Studentin, der der Professor gratuliert hat, hat die Prüfung bestanden.",
+                        azerbaijan: "Professorun təbrik etdiyi tələbə qız imtahanı keçib."
+                    },
+                    {
+                        german: "Das Tier, dem wir jeden Tag Futter geben, ist sehr zutraulich geworden.",
+                        azerbaijan: "Hər gün yem verdiyimiz heyvan çox dostcanlı olub."
+                    },
+                    {
+                        german: "Die Kunden, denen wir immer ehrlich antworten, bleiben uns treu.",
+                        azerbaijan: "Həmişə dürüst cavab verdiyimiz müştərilər bizə sadiq qalır."
+                    },
+                    {
+                        german: "Der Rentner, dem die Jugendlichen regelmäßig beim Einkaufen helfen, ist sehr dankbar.",
+                        azerbaijan: "Gənclər müntəzəm olaraq alış-verişdə kömək etdiyi təqaüdçü çox minnətdardır."
+                    },
+                    {
+                        german: "Die Organisation, der wir jedes Jahr spenden, hilft bedürftigen Kindern.",
+                        azerbaijan: "Hər il ianə etdiyimiz təşkilat ehtiyacı olan uşaqlara kömək edir."
+                    },
+                    {
+                        german: "Das Museum, dem die Stadt mehr Geld geben sollte, hat finanzielle Probleme.",
+                        azerbaijan: "Şəhərin daha çox pul verməli olduğu muzey maliyyə problemləri yaşayır."
+                    },
+                    {
+                        german: "Die Firma, der alle Mitarbeiter vertrauen, investiert in neue Technologien.",
+                        azerbaijan: "Bütün işçilərin güvəndiyi şirkət yeni texnologiyalara investisiya edir."
+                    },
+                    {
+                        german: "Der Politiker, dem die Journalisten schwierige Fragen stellen, antwortet diplomatisch.",
+                        azerbaijan: "Jurnalistlərin çətin suallar verdiyi siyasətçi diplomatik cavab verir."
+                    },
+                    {
+                        german: "Die Universität, der viele Wissenschaftler ihre Forschungsergebnisse zur Verfügung stellen, ist weltweit anerkannt.",
+                        azerbaijan: "Bir çox alimlərin tədqiqat nəticələrini təqdim etdiyi universitet dünyada tanınır."
+                    },
+                    {
+                        german: "Das Krankenhaus, dem die Regierung zusätzliche Mittel bewilligt hat, kann jetzt mehr Patienten behandeln.",
+                        azerbaijan: "Hökumətin əlavə vəsait ayırdığı xəstəxana indi daha çox xəstə müalicə edə bilər."
+                    },
+                    {
+                        german: "Die Stiftung, der reiche Unternehmer ihr Vermögen vererbt haben, unterstützt Projekte, denen sonst niemand Aufmerksamkeit schenkt.",
+                        azerbaijan: "Varlı sahibkarların varlığını vəsiyyət etdiyi fond, heç kimin diqqət yetirmədiyi layihələri dəstəkləyir."
+                    }
+                ],
+                color: "#45b7d1"
+            },
+            {
+                id: 4,
+title: "Genitiv",
+subtitle: "dessen, deren, dessen, deren",
+description: "Das Relativpronomen steht im Genitiv, wenn es im Relativsatz ein Besitz- oder Zugehörigkeitsverhältnis ausdrückt. Das Verb steht im Relativsatz immer am Ende.",
+germanExplanation: "📝 Das Relativpronomen steht im Genitiv, wenn es Besitz oder Zugehörigkeit ausdrückt.<br>Es richtet sich nach Genus und Numerus des Bezugswortes im Hauptsatz.<br><br>⚠️ Wichtig: Genitiv-Relativpronomen werden oft vor einem Nomen verwendet (z. B. ‚dessen Vater‘, ‚deren Freunde‘).<br><br>💡 Relativsätze im Genitiv beantworten typische Fragen wie ‚Wessen?‘",
+azerbaijanExplanation: "📝 Nisbi əvəzlik Genitiv halda olur, əgər nisbi cümlədə məxsusluq və ya aidlik bildirirsə.<br>O, əsas cümlədəki istinad sözünün cinsinə və sayına uyğun gəlir.<br><br>⚠️ Vacib: Genitiv nisbi əvəzliklər çox vaxt isimlə birlikdə işlədilir (məsələn: ‚dessen Vater‘ – ‚onun atası‘, ‚deren Freunde‘ – ‚onların dostları‘).<br><br>💡 Genitivdəki nisbi cümlələr ‚Kimindir?‘ sualına cavab verir.",
+importance: "🌟 Der Genitiv erweitert unsere Ausdrucksmöglichkeiten, weil er Besitz- und Zugehörigkeitsbeziehungen präzise darstellen kann.<br>Ohne ihn wären viele Informationen ungenau oder umständlich auszudrücken.",
+azerbaijanImportance: "🌟 Genitiv dilimizdə aidlik və məxsusluq münasibətlərini aydın göstərmək üçün əsasdır.<br>O olmadıqda ifadələr çox vaxt dəqiq və aydın olmazdı.",
+                examples: [
+                    {
+                        german: "Das ist der Mann, dessen Auto rot ist.",
+                        azerbaijan: "Bu, maşını qırmızı olan kişidir."
+                    },
+                    {
+                        german: "Sie ist die Frau, deren Hund bellt.",
+                        azerbaijan: "O, iti havlayan qadındır."
+                    },
+                    {
+                        german: "Das ist das Kind, dessen Spielzeug kaputt ist.",
+                        azerbaijan: "Bu, oyuncağı qırıq olan uşağdır."
+                    },
+                    {
+                        german: "Hier sind die Eltern, deren Sohn studiert.",
+                        azerbaijan: "Burada oğlu təhsil alan valideynlər var."
+                    },
+                    {
+                        german: "Der Nachbar, dessen Garten sehr schön ist, hilft mir oft.",
+                        azerbaijan: "Bağı çox gözəl olan qonşu mənə tez-tez kömək edir."
+                    },
+                    {
+                        german: "Die Lehrerin, deren Unterricht interessant ist, ist sehr beliebt.",
+                        azerbaijan: "Dərsi maraqlı olan müəllimə çox məşhurdur."
+                    },
+                    {
+                        german: "Das Restaurant, dessen Koch berühmt ist, ist immer voll.",
+                        azerbaijan: "Aşpazı məşhur olan restoran həmişə doludur."
+                    },
+                    {
+                        german: "Die Studenten, deren Noten schlecht sind, müssen mehr lernen.",
+                        azerbaijan: "Qiymətləri pis olan tələbələr daha çox öyrənməlidir."
+                    },
+                    {
+                        german: "Der Künstler, dessen Bilder sehr teuer sind, stellt in Paris aus.",
+                        azerbaijan: "Rəsmləri çox bahalı olan rəssam Parisdə sərgilənir."
+                    },
+                    {
+                        german: "Die Familie, deren Haus abgebrannt ist, braucht unsere Hilfe.",
+                        azerbaijan: "Evi yanan ailə bizim köməyimizə ehtiyac duyur."
+                    },
+                    {
+                        german: "Das Unternehmen, dessen Aktien gestiegen sind, expandiert international.",
+                        azerbaijan: "Səhmləri yüksəlmiş olan şirkət beynəlxalq miqyasda genişlənir."
+                    },
+                    {
+                        german: "Die Autorin, deren Roman verfilmt wurde, ist jetzt weltberühmt.",
+                        azerbaijan: "Romanı filmə uyğunlaşdırılmış yazıçı indi dünyada məşhurdur."
+                    },
+                    {
+                        german: "Der Politiker, dessen Skandal alle Zeitungen schreiben, tritt zurück.",
+                        azerbaijan: "Skandalı bütün qəzetlərdə yazılan siyasətçi istefaya gedir."
+                    },
+                    {
+                        german: "Die Universität, deren Forschung wegweisend ist, erhält mehr Förderung.",
+                        azerbaijan: "Tədqiqatı öncül olan universitet daha çox maliyyə dəstəyi alır."
+                    },
+                    {
+                        german: "Das Hotel, dessen Service ausgezeichnet ist, hat fünf Sterne bekommen.",
+                        azerbaijan: "Xidməti mükəmməl olan otel beş ulduz alıb."
+                    },
+                    {
+                        german: "Die Firma, deren Mitarbeiter streiken, verhandelt mit den Gewerkschaften.",
+                        azerbaijan: "İşçiləri tətil edən şirkət həmkarlar ittifaqları ilə danışıq aparır."
+                    },
+                    {
+                        german: "Der Schriftsteller, dessen Bücher in viele Sprachen übersetzt wurden, erhält den Literaturpreis.",
+                        azerbaijan: "Kitabları bir çox dillərə tərcümə olunmuş yazıçı ədəbiyyat mükafatını alır."
+                    },
+                    {
+                        german: "Die Stadt, deren Bürgermeister korrupt war, wählt einen neuen Stadtrat.",
+                        azerbaijan: "Meri korrupsiyada olan şəhər yeni şəhər şurası seçir."
+                    },
+                    {
+                        german: "Das Krankenhaus, dessen Ärzte international anerkannt sind, behandelt Patienten aus aller Welt.",
+                        azerbaijan: "Həkimləri beynəlxalq səviyyədə tanınan xəstəxana dünyanın hər yerindən xəstələri müalicə edir."
+                    },
+                    {
+                        german: "Die Forschungsgruppe, deren Entdeckungen die Wissenschaft revolutioniert haben, arbeitet an Projekten, deren Bedeutung erst in Zukunft erkannt werden wird.",
+                        azerbaijan: "Kəşfləri elmi inqilab etdirmiş tədqiqat qrupu əhəmiyyəti yalnız gələcəkdə anlaşılacaq layihələr üzərində işləyir."
+                    }
+                ],
+                color: "#f7b731"
+            },
+            {
+                id: 5,
+title: "Präposition + Relativpronomen",
+subtitle: "mit dem, auf den, über die, an das ...",
+description: "Wenn eine Präposition zum Bezugswort gehört, steht sie auch im Relativsatz direkt vor dem Relativpronomen. Der Kasus richtet sich nach der Präposition, nicht mehr nur nach der Funktion im Relativsatz.",
+germanExplanation: "📝 Wenn das Bezugswort im Hauptsatz mit einer Präposition steht, muss dieselbe Präposition auch vor dem Relativpronomen im Relativsatz stehen.<br>Der Kasus des Relativpronomens richtet sich nach der Präposition (z. B. ‚mit‘ verlangt Dativ, ‚auf‘ verlangt Akkusativ).<br><br>⚠️ Wichtig: Die Präposition darf niemals weggelassen oder ans Satzende gestellt werden – sie gehört direkt vor das Relativpronomen.<br><br>💡 Präposition + Relativpronomen beantworten je nach Präposition Fragen wie ‚Mit wem?‛, ‚Worauf?‛, ‚An wen?‛",
+azerbaijanExplanation: "📝 Əgər əsas cümlədə istinad sözü bir qoşma (präposition) ilə işlənirsə, həmin qoşma nisbi cümlədə də nisbi əvəzliyin qabağında olmalıdır.<br>Nisbi əvəzliyin halı qoşmaya görə müəyyən olunur (məsələn: ‚mit‘ → Dativ, ‚auf‘ → Akkusativ).<br><br>⚠️ Vacib: Qoşma heç vaxt buraxıla və ya cümlənin sonuna keçirilə bilməz – həmişə nisbi əvəzliyin qabağında dayanır.<br><br>💡 Bu quruluşlar qoşmadan asılı olaraq ‚kimlə?‛, ‚nəyin üzərində?‛, ‚kimə?‛ kimi suallara cavab verir.",
+importance: "🌟 Präposition + Relativpronomen sind ein Schlüssel, um präzise und idiomatische Relativsätze zu bilden.<br>Sie verbinden Nomen mit logischen Beziehungen wie Ort, Richtung oder Begleitung.",
+azerbaijanImportance: "🌟 Qoşma + nisbi əvəzlik quruluşları dəqiq və təbii nisbi cümlələr qurmağın əsas yoludur.<br>Onlar isimləri yer, istiqamət və münasibət kimi məna əlaqələri ilə birləşdirir.",
+                examples: [
+                    {
+                        german: "Das ist der Mann, an den ich denke.",
+                        azerbaijan: "Bu, mənim düşündüyüm kişidir."
+                    },
+                    {
+                        german: "Sie ist die Frau, mit der ich spreche.",
+                        azerbaijan: "O, mənim danışdığım qadındır."
+                    },
+                    {
+                        german: "Das ist das Buch, aus dem ich lese.",
+                        azerbaijan: "Bu, mənim oxuduğum kitabdır."
+                    },
+                    {
+                        german: "Hier sind die Freunde, mit denen ich fahre.",
+                        azerbaijan: "Burada mənim getdiyim dostlar var."
+                    },
+                    {
+                        german: "Der Kollege, über den alle lachen, ist sehr lustig.",
+                        azerbaijan: "Hamısının güldüyü həmkar çox əlvidir."
+                    },
+                    {
+                        german: "Die Stadt, in der ich wohne, ist sehr schön.",
+                        azerbaijan: "Mənim yaşadığım şəhər çox gözəldir."
+                    },
+                    {
+                        german: "Das Problem, an das ich mich erinnere, war kompliziert.",
+                        azerbaijan: "Mənim xatırladığım problem mürəkkəb idi."
+                    },
+                    {
+                        german: "Die Leute, von denen er spricht, kenne ich nicht.",
+                        azerbaijan: "Onun danışdığı insanları tanımıram."
+                    },
+                    {
+                        german: "Der Stuhl, auf dem ich sitze, ist sehr bequem.",
+                        azerbaijan: "Mənim oturduğum stul çox rahatdır."
+                    },
+                    {
+                        german: "Die Geschichte, über die wir diskutieren, ist interessant.",
+                        azerbaijan: "Bizim müzakirə etdiyimiz hekayə maraqlıdır."
+                    },
+                    {
+                        german: "Das Projekt, an dem sie arbeitet, wird bald fertig sein.",
+                        azerbaijan: "O, işlədiyi layihə tezliklə hazır olacaq."
+                    },
+                    {
+                        german: "Die Konferenz, zu der alle Experten kommen, findet in Berlin statt.",
+                        azerbaijan: "Bütün ekspertlərin gəldiyi konfrans Berlində keçiriləcək."
+                    },
+                    {
+                        german: "Der Grund, aus dem er gekündigt hat, war die schlechte Bezahlung.",
+                        azerbaijan: "O, istefa etməsinin səbəbi pis ödəniş idi."
+                    },
+                    {
+                        german: "Die Methode, mit der sie das Problem gelöst hat, ist revolutionär.",
+                        azerbaijan: "O, problemi həll etdiyi metod inqilabidir."
+                    },
+                    {
+                        german: "Das Gebäude, vor dem wir stehen, wurde im 18. Jahrhundert erbaut.",
+                        azerbaijan: "Qarşısında dayandığımız bina 18-ci əsrdə inşa edilib."
+                    },
+                    {
+                        german: "Die Technologie, durch die unser Leben einfacher wird, entwickelt sich schnell.",
+                        azerbaijan: "Həyatımızı asanlaşdıran texnologiya sürətlə inkişaf edir."
+                    },
+                    {
+                        german: "Der Vertrag, unter dem alle Parteien leiden, muss neu verhandelt werden.",
+                        azerbaijan: "Bütün tərəflərin əziyyət çəkdiyi müqavilə yenidən danışıqlar aparılmalıdır."
+                    },
+                    {
+                        german: "Die Philosophie, nach der er lebt, basiert auf alten griechischen Lehren.",
+                        azerbaijan: "O, yaşadığı fəlsəfə qədim yunan təlimlərinə əsaslanır."
+                    },
+                    {
+                        german: "Das Gesetz, gegen das alle Bürger protestieren, wird wahrscheinlich geändert.",
+                        azerbaijan: "Bütün vətəndaşların etiraz etdiyi qanun ehtimal ki, dəyişdiriləcək."
+                    },
+                    {
+                        german: "Die Strategie, mit der das Unternehmen erfolgreich wurde, wird jetzt von Konkurrenten kopiert, die gegen Firmen kämpfen, für die Ethik wichtiger ist als Profit.",
+                        azerbaijan: "Şirkətin uğurlu olduğu strategiya indi rəqiblər tərəfindən kopyalanır, onlar etikanın mənfəətdən daha vacib olduğu şirkətlərlə mübarizə aparırlar."
+                    }
+                ],
+                color: "#a55eea"
+            },
+            {
+                id: 6,
+title: "Sonderformen: wer / was",
+subtitle: "wer, was",
+description: "Die Relativpronomen ‚wer‘ und ‚was‘ werden verwendet, wenn es kein spezifisches Bezugswort gibt oder wenn sich der Relativsatz auf ein ganzes Satzgefüge bezieht.",
+germanExplanation: "📝 Das Relativpronomen ‚wer‘ bezieht sich auf Personen in allgemeiner Form, ohne konkretes Nomen (z. B. ‚Wer fleißig ist, wird Erfolg haben.‘).<br>‚Was‘ bezieht sich auf Dinge oder ganze Sätze (z. B. ‚Alles, was er gesagt hat, stimmt.‘).<br><br>⚠️ Wichtig: ‚wer‘ wird in den Relativsatzformen wie ein eigenes Pronomen dekliniert (wer – wen – wem).<br>‚was‘ bleibt unverändert.<br><br>💡 Diese Relativsätze sind typisch, um allgemeine Aussagen, Regeln oder unbestimmte Sachverhalte zu formulieren",
+azerbaijanExplanation: "📝 ‚wer‘ şəxs bildirən, lakin müəyyən bir isimə bağlı olmayan nisbi əvəzlikdir (məsələn: ‚Wer çalışqan olsa, uğur qazanacaq.‘).<br>‚was‘ isə qeyri-müəyyən şeylərə və ya bütöv cümləyə istinad edir (məsələn: ‚Alles, was er gesagt hat, doğrudur.‘).<br><br>⚠️ Vacib: ‚wer‘ müxtəlif hallarda dəyişir (wer – wen – wem), amma ‚was‘ daim eyni qalır.<br><br>💡 Bu cür nisbi cümlələr ümumi qaydaları, prinsipləri və ya qeyri-müəyyən halları ifadə etmək üçün işlədilir.",
+importance: "🌟 ‚wer‘ und ‚was‘ erweitern die Flexibilität unserer Sprache, da sie auch ohne konkretes Nomen Relativsätze ermöglichen.<br>So können abstrakte oder allgemeine Aussagen gebildet werden.",
+azerbaijanImportance: "🌟 ‚wer‘ və ‚was‘ dilimizdə nisbi cümlələri daha çevik edir.<br>Onlar konkret istinad sözü olmadan da ümumi və abstrakt fikirləri ifadə etməyə imkan verir.",
+                examples: [
+                    {
+                        german: "Alles, was er sagt, ist richtig.",
+                        azerbaijan: "O, dediyi hər şey doğrudur."
+                    },
+                    {
+                        german: "Das ist etwas, worüber ich nachdenke.",
+                        azerbaijan: "Bu, mənim düşündüyüm bir şeydir."
+                    },
+                    {
+                        german: "Nichts, was passiert ist, überrascht mich.",
+                        azerbaijan: "Baş verən heç nə məni təəccübləndirmir."
+                    },
+                    {
+                        german: "Das ist das Beste, was ich gehört habe.",
+                        azerbaijan: "Bu, eşitdiyim ən yaxşı şeydir."
+                    },
+                    {
+                        german: "Vieles, was sie erzählt, ist interessant.",
+                        azerbaijan: "O, danışdığı bir çox şey maraqlıdır."
+                    },
+                    {
+                        german: "Das Thema, worüber wir sprechen, ist wichtig.",
+                        azerbaijan: "Bizim danışdığımız mövzu vacibdir."
+                    },
+                    {
+                        german: "Etwas, womit ich nicht gerechnet habe, ist passiert.",
+                        azerbaijan: "Məmin hesab etmədiyim bir şey baş verdi."
+                    },
+                    {
+                        german: "Das Schlimmste, was geschehen konnte, ist eingetreten.",
+                        azerbaijan: "Baş verə biləcək ən pis şey baş verdi."
+                    },
+                    {
+                        german: "Manches, was er behauptet, bezweifle ich.",
+                        azerbaijan: "O, iddia etdiyi bəzi şeyləri şübhə altına alıram."
+                    },
+                    {
+                        german: "Das Problem, woran alle arbeiten, ist sehr komplex.",
+                        azerbaijan: "Hamının işlədiyi problem çox mürəkkəbdir."
+                    },
+                    {
+                        german: "Alles, was in diesem Buch steht, habe ich schon gewusst.",
+                        azerbaijan: "Bu kitabda yazılan hər şeyi artıq bilirdim."
+                    },
+                    {
+                        german: "Das Einzige, womit sie nicht gerechnet hat, war sein Widerstand.",
+                        azerbaijan: "O, hesab etmədiyi tək şey onun müqaviməti idi."
+                    },
+                    {
+                        german: "Nichts, was er in seiner Rede gesagt hat, war neu oder überraschend.",
+                        azerbaijan: "O, nitqində dediyi heç bir şey yeni və ya təəccübləndirici deyildi."
+                    },
+                    {
+                        german: "Das Interessanteste, was wir auf der Reise erlebt haben, war die Begegnung mit den Einheimischen.",
+                        azerbaijan: "Səyahətdə yaşadığımız ən maraqlı şey yerli əhali ilə görüş idi."
+                    },
+                    {
+                        german: "Vieles, woran die Wissenschaftler forschen, wird erst in Jahren verstanden werden.",
+                        azerbaijan: "Alimlərin tədqiq etdiyi bir çox şey yalnız illər sonra anlaşılacaq."
+                    },
+                    {
+                        german: "Das Merkwürdigste, was ich je gesehen habe, war dieses seltsame Phänomen am Himmel.",
+                        azerbaijan: "Həyatımda gördüyüm ən qəribə şey səmada bu qəribə hadisə idi."
+                    },
+                    {
+                        german: "Etwas, womit niemand gerechnet hatte, veränderte den ganzen Verlauf des Experiments.",
+                        azerbaijan: "Heç kimin hesab etmədiyi bir şey eksperimentin bütün gedişatını dəyişdirdi."
+                    },
+                    {
+                        german: "Das Wichtigste, was alle Politiker verstehen müssen, ist die Sorge der Bürger.",
+                        azerbaijan: "Bütün siyasətçilərin anlamalı olduğu ən vacib şey vətəndaşların narahatlığıdır."
+                    },
+                    {
+                        german: "Alles, was in den Medien berichtet wird, sollte kritisch hinterfragt werden.",
+                        azerbaijan: "Kütləvi informasiya vasitələrində bildirilən hər şey tənqidi şəkildə sorğu-sual olunmalıdır."
+                    },
+                    {
+                        german: "Das Beeindruckendste, was wir während unserer Forschung entdeckt haben, war ein Phänomen, worüber noch nie jemand geschrieben hat, obwohl es etwas ist, was die gesamte Theorie revolutionieren könnte.",
+                        azerbaijan: "Tədqiqatımız zamanı kəşf etdiyimiz ən təsirli şey, heç kimin heç vaxt yazmadığı, baxmayaraq ki, bu, bütün nəzəriyyəni inqilab edə biləcək bir şeydir."
+                    }
+                ],
+                color: "#26de81"
+            },
+            {
+                id: 7,
+title: "Relativadverbien: wo, wohin, woher, wann, warum",
+subtitle: "wo, wohin, woher, wann, warum",
+description: "Relativadverbien verbinden einen Ort, eine Richtung, einen Zeitpunkt oder einen Grund mit dem Relativsatz. Sie ersetzen Präposition + Relativpronomen und machen den Satz kürzer und natürlicher.",
+germanExplanation: "📝 Relativadverbien beziehen sich nicht direkt auf ein Nomen, sondern auf Angaben zu Ort, Zeit oder Grund.<br>Beispiele: ‚Das ist der Ort, wo ich geboren wurde.‘ / ‚Der Grund, warum er geht, ist unbekannt.‘<br><br>⚠️ Wichtig: Statt ‚in dem/auf dem‘ können wir einfach ‚wo‘ benutzen. Relativadverbien vereinfachen die Struktur.<br><br>💡 Typische Relativadverbien sind ‚wo‘ (Ort), ‚wohin‘ (Richtung), ‚woher‘ (Herkunft), ‚wann‘ (Zeitpunkt), ‚warum‘ (Grund).",
+azerbaijanExplanation: "📝 Nisbi zərflər birbaşa isimə deyil, məkan, zaman və ya səbəb bildirən sözlərə aid olur.<br>Nümunə: ‚Bu, mənim doğulduğum yerdir.‘ (Das ist der Ort, wo ich geboren wurde.) / ‚Onun getmə səbəbi məlum deyil.‘ (Der Grund, warum er geht, ist unbekannt.)<br><br>⚠️ Vacib: ‚in dem/auf dem‘ əvəzinə sadəcə ‚wo‘ işlətmək olar. Nisbi zərflər cümləni daha qısa və sadə edir.<br><br>💡 Ən çox işlənən nisbi zərflər bunlardır: ‚wo‘ (yer), ‚wohin‘ (istiqamət), ‚woher‘ (mənşə), ‚wann‘ (zaman), ‚warum‘ (səbəb).",
+importance: "🌟 Relativadverbien machen die Sprache natürlicher und weniger kompliziert, weil sie lange Präpositionalverbindungen ersetzen.<br>Sie sind im Alltag sehr häufig und unverzichtbar.",
+azerbaijanImportance: "🌟 Nisbi zərflər dili daha təbii və sadə edir, çünki uzun qoşma + əvəzlik quruluşlarını əvəz edirlər.<br>Onlar gündəlik danışıqda çox işlənir və vacibdir.",
+                examples: [
+                    {
+                        german: "Wer lacht, ist glücklich.",
+                        azerbaijan: "Gülən xoşbəxtdir."
+                    },
+                    {
+                        german: "Wen ich mag, der ist willkommen.",
+                        azerbaijan: "Məmin bəyəndiyi şəxs xoş gəlir."
+                    },
+                    {
+                        german: "Wem ich helfe, der hilft mir auch.",
+                        azerbaijan: "Mənə kömək etdiyim şəxs mənə də kömək edir."
+                    },
+                    {
+                        german: "Wer fleißig lernt, wird erfolgreich sein.",
+                        azerbaijan: "Səyli öyrənən uğurlu olacaq."
+                    },
+                    {
+                        german: "Wen du liebst, den solltest du heiraten.",
+                        azerbaijan: "Sevdiyin şəxsi evlənməlisən."
+                    },
+                    {
+                        german: "Wem das nicht gefällt, der kann gehen.",
+                        azerbaijan: "Buna xoşu gəlməyən gedə bilər."
+                    },
+                    {
+                        german: "Wer viel arbeitet, verdient mehr Geld.",
+                        azerbaijan: "Çox işləyən daha çox pul qazanır."
+                    },
+                    {
+                        german: "Wen die Götter lieben, der stirbt jung.",
+                        azerbaijan: "Tanrıların sevdiyi şəxs gənc ölür."
+                    },
+                    {
+                        german: "Wem Gott will rechte Gunst erweisen, den schickt er in die weite Welt.",
+                        azerbaijan: "Tanrı lütfünü göstərmək istəyəni uzaq dünyaya göndərir."
+                    },
+                    {
+                        german: "Wer anderen eine Grube gräbt, fällt selbst hinein.",
+                        azerbaijan: "Başqaları üçün çuxur qazan özü düşər."
+                    },
+                    {
+                        german: "Wen man oft sieht, den vergisst man nicht so leicht.",
+                        azerbaijan: "Tez-tez görülən şəxs asan unudulmur."
+                    },
+                    {
+                        german: "Wem einmal Unrecht geschieht, der wird vorsichtiger.",
+                        azerbaijan: "Bir dəfə haqsızlığa məruz qalan şəxs daha diqqətli olar."
+                    },
+                    {
+                        german: "Wer in einem Glashaus sitzt, sollte nicht mit Steinen werfen.",
+                        azerbaijan: "Şüşə evdə oturan daş atmamalıdır."
+                    },
+                    {
+                        german: "Wen das Schicksal begünstigt, der nutzt seine Chancen.",
+                        azerbaijan: "Talehə yaxşı baxılan şəxs imkanlarından istifadə edir."
+                    },
+                    {
+                        german: "Wem die Wissenschaft wichtig ist, der investiert in Bildung.",
+                        azerbaijan: "Elm vacib olan şəxs təhsilə investisiya edir."
+                    },
+                    {
+                        german: "Wer heute nicht mit der Zeit geht, wird morgen von der Zeit gegangen.",
+                        azerbaijan: "Bu gün zamanla getməyən sabah zamanın qabağında gedəcək."
+                    },
+                    {
+                        german: "Wen die Leidenschaft für Kunst erfasst hat, der versteht die Welt anders.",
+                        azerbaijan: "Sənətə həvəsi tutan şəxslər dünyanı fərqli başa düşür."
+                    },
+                    {
+                        german: "Wem die Natur am Herzen liegt, der schützt die Umwelt für künftige Generationen.",
+                        azerbaijan: "Təbiiət qəlbində olan şəxslər gələcək nəsillər üçün ətraf mühiti qoruyur."
+                    },
+                    {
+                        german: "Wer wahre Freundschaft erfahren hat, weiß, dass man Menschen vertrauen kann.",
+                        azerbaijan: "Həqiqi dostluq təcrübəsi olan şəxslər bilir ki, insanlara güvənə bilər."
+                    },
+                    {
+                        german: "Wer die Macht hat, Entscheidungen zu treffen, trägt Verantwortung für die Konsequenzen, die jeden betreffen, der von diesen Entscheidungen abhängig ist, und wem diese Verantwortung zu schwer wird, der sollte sie an jemanden abgeben, wen er für kompetenter hält.",
+                        azerbaijan: "Qərar qəbul etmək gücünə malik olan şəxs, bu qəralardan asılı olan hər kəsi təsir edən nəticələrə görə məsuliyyət daşıyır və bu məsuliyyət çox ağır gələn şəxs onu daha kompetent hesab etdiyi bir şəxsə verməlidir."
+                    }
+                ],
+                color: "#fd79a8"
+            },
+            {
+                id: 8,
+title: "Sonderfall: ‚was‘ nach Indefinitpronomen & Superlativen",
+subtitle: "alles, etwas, nichts, vieles + was / das Beste, das Schönste + was",
+description: "Nach Indefinitpronomen (alles, nichts, etwas, vieles …) und nach Superlativen (das Beste, das Schönste …) verwendet man immer ‚was‘ als Relativpronomen.",
+germanExplanation: "📝 Nach unbestimmten Pronomen wie ‚alles, nichts, etwas, vieles‘ folgt immer ‚was‘, nicht ‚das‘.<br>Beispiele: ‚Alles, was er sagt, ist richtig.‘ / ‚Nichts, was ich mache, klappt.‘<br><br>⚠️ Ebenso steht nach Superlativen (z. B. ‚das Beste, das Schönste‘) ausschließlich ‚was‘.<br>Beispiel: ‚Das Beste, was mir passiert ist, war …‘<br><br>💡 Diese Regel hilft, typische Fehler wie ‚alles, das‘ oder ‚nichts, das‘ zu vermeiden.",
+azerbaijanExplanation: "📝 ‚alles, nichts, etwas, vieles‘ kimi qeyri-müəyyən əvəzliklərdən sonra həmişə ‚was‘ işlədilir, heç vaxt ‚das‘ deyil.<br>Nümunə: ‚Alles, was er sagt, doğrudur.‘ / ‚Nichts, was mən etdim, alınmadı.‘<br><br>⚠️ Superlativ formalarından sonra da yalnız ‚was‘ işlədilir (məsələn: ‚das Beste, was …‘, ‚das Schönste, was …‘).<br><br>💡 Bu qayda ‚alles, das‘ və ya ‚nichts, das‘ kimi tipik səhvlərin qarşısını alır.",
+importance: "🌟 Dieser Sonderfall ist besonders wichtig, weil ‚was‘ hier die einzige richtige Wahl ist.<br>Mit dieser Regel vermeidet man sehr häufige Anfängerfehler und klingt automatisch fortgeschrittener.",
+azerbaijanImportance: "🌟 Bu xüsusi qayda çox vacibdir, çünki burada yalnız ‚was‘ düzgün formadır.<br>Onu bilməklə öyrənənlər ən çox edilən səhvlərdən qaçır və daha peşəkar səslənirlər.",
+                examples: [
+                    {
+                        german: "Der Mann, der singt, ist mein Bruder.",
+                        azerbaijan: "Oxuyan kişi mənim qardaşımdır."
+                    },
+                    {
+                        german: "Ich kenne die Frau, deren Auto gestohlen wurde.",
+                        azerbaijan: "Mənim avtomobili oğurlanmış qadını tanıyıram."
+                    },
+                    {
+                        german: "Das Buch, das du mir geliehen hast, ist sehr interessant.",
+                        azerbaijan: "Mənə borc verdiyin kitab çox maraqlıdır."
+                    },
+                    {
+                        german: "Die Kinder, mit denen wir gespielt haben, kommen aus Deutschland.",
+                        azerbaijan: "Bizim oynadığımız uşaqlar Almaniyadandır."
+                    },
+                    {
+                        german: "Alles, was er gesagt hat, war eine Lüge.",
+                        azerbaijan: "O, dediyi hər şey bir yalan idi."
+                    },
+                    {
+                        german: "Wer lügt, den glaubt niemand.",
+                        azerbaijan: "Yalan danışan şəxsə heç kim inanmır."
+                    },
+                    {
+                        german: "Der Film, den wir gestern gesehen haben, war langweilig.",
+                        azerbaijan: "Dünən baxdığımız film cansız idi."
+                    },
+                    {
+                        german: "Die Stadt, in der ich aufgewachsen bin, ist sehr schön.",
+                        azerbaijan: "Mənim böyüdüyüm şəhər çox gözəldir."
+                    },
+                    {
+                        german: "Das Problem, worüber wir diskutieren, ist kompliziert.",
+                        azerbaijan: "Bizim müzakirə etdiyimiz problem mürəkkəbdir."
+                    },
+                    {
+                        german: "Wem ich geholfen habe, der wird mir auch helfen.",
+                        azerbaijan: "Mənə kömək etdiyim şəxs mənə də kömək edəcək."
+                    }
+                ],
+                color: "#9b59b6"
+            },
+            {
+                id: 9,
+title: "Präposition + wo(r)-Formen",
+subtitle: "woran, worauf, worüber, womit … / daran, darauf, darüber, damit …",
+description: "Wenn sich ein Relativsatz auf Dinge oder ganze Sachverhalte mit Präposition bezieht, verwendet man wo(r)-Formen. Bei Bezug auf Personen benutzt man jedoch immer Präposition + Relativpronomen.",
+germanExplanation: "📝 Mit Präpositionen, die sich auf Sachen oder abstrakte Begriffe beziehen, bildet man ‚wo(r)-Formen‘:<br>Beispiel: ‚Das ist das Problem, woran er arbeitet.‘ / ‚Der Stuhl, worauf sie sitzt, ist neu.‘<br><br>⚠️ Wichtig: Bei Präpositionen mit Vokal beginnt man mit ‚wor-‘ (‚woran, worauf‘), bei Konsonant nur mit ‚wo-‘.<br><br>💡 Hinweis: Für Personen darf man *niemals* ‚wo(r)-Formen‘ verwenden! Stattdessen: ‚Die Person, mit der ich spreche.‘",
+azerbaijanExplanation: "📝 Qoşmalar (präpositionlar) cansız şeylərə və ya abstrakt anlayışlara aid olduqda ‚wo(r)-formaları‘ işlədilir:<br>Nümunə: ‚Bu, onun işlədiyi problemdir.‘ (Das ist das Problem, woran er arbeitet.) / ‚Oturduğu stul yenidir.‘ (Der Stuhl, worauf sie sitzt, ist neu.)<br><br>⚠️ Vacib: Saitlə başlayan qoşmalarda ‚wor-‘ forması (woran, worauf), samitlə başlayanlardasa ‚wo-‘ forması işlədilir.<br><br>💡 Qeyd: İnsanlara aid olduqda heç vaxt ‚wo(r)-formaları‘ işlədilmir! Onun yerinə qoşma + nisbi əvəzlik (‚Die Person, mit der …‘) istifadə olunur.",
+importance: "🌟 Die ‚wo(r)-Formen‘ machen Relativsätze viel natürlicher und kompakter.<br>Sie gehören zum Kernbereich des fortgeschrittenen Deutsch (B2/C1) und werden sehr häufig im Alltag verwendet.",
+azerbaijanImportance: "🌟 ‚wo(r)-formaları‘ almanca cümlələri daha qısa və təbii edir.<br>Onlar irəliləmiş səviyyədə (B2/C1) əsas mövzulardan biridir və gündəlik dilin ayrılmaz hissəsidir.",
+                examples: [
+                    {
+                        german: "Der Professor, der an der Universität lehrt, die für ihre Forschung bekannt ist, schreibt ein Buch, das nächstes Jahr erscheinen wird.",
+                        azerbaijan: "Tədqiqatları ilə tanınan universitetdə dərs deyən professor növbəti ilə nəşr olunacaq bir kitab yazır."
+                    },
+                    {
+                        german: "Die Studentin, deren Eltern Ärzte sind, studiert Medizin an einer Universität, die sie wegen ihrer Ausstattung gewählt hat, die modern und vollständig ist.",
+                        azerbaijan: "Valideynləri həkim olan tələbə qız müasir və tam olan avadanlığına görə seçdiyi universitetdə tibb təhsili alır."
+                    },
+                    {
+                        german: "Das Unternehmen, für das ich arbeite, entwickelt Software, die von Menschen verwendet wird, deren Leben dadurch einfacher wird.",
+                        azerbaijan: "Mənim işlədiyim şirkət, onların həyatını asanlaşdıran insanlar tərəfindən istifadə olunan proqram təminatı inkişaf etdirir."
+                    },
+                    {
+                        german: "Der Autor, dessen Bücher ich gerne lese, schreibt über Themen, die Menschen beschäftigen, deren Alltag von Problemen geprägt ist, über die sonst niemand spricht.",
+                        azerbaijan: "Məmin sevdiyi kitabların müəllifi, heç kimin danışmadığı problemlərlə xarakterizə olunan həyatı olan insanları maraqlandıran mövzular haqqında yazır."
+                    },
+                    {
+                        german: "Die Stadt, in der wir leben, hat ein Museum, das Kunstwerke zeigt, die von Künstlern stammen, deren Namen weltberühmt sind, aber deren Biografien nur wenige kennen.",
+                        azerbaijan: "Bizim yaşadığımız şəhərin dünyada məşhur, amma bioqrafiyalarını az insan tanıyan rəssamların əsərlərini nümayiş etdirən muzeyi var."
+                    }
+                ],
+                color: "#3498db"
+            }
+        ];
+        // Pronoun color mapping
+        const pronounColors = {
+            'der': '#3b82f6',      // blue for masculine
+            'die': '#ef4444',      // red for feminine/plural
+            'das': '#10b981',      // green for neuter
+            'den': '#3b82f6',      // blue (based on 'der')
+            'dem': '#3b82f6',      // blue (based on 'der')
+            'des': '#3b82f6',      // blue (based on 'der')
+            'deren': '#ef4444',    // red (based on 'die')
+            'dessen': '#3b82f6',   // blue (based on 'der')
+            'denen': '#ef4444',    // red (based on 'die')
+            'was': '#8b5cf6',      // purple for special case
+            'wo': '#8b5cf6',       // purple for special case
+            'wer': '#8b5cf6',      // purple for special case
+            'wen': '#8b5cf6',      // purple for special case
+            'wem': '#8b5cf6'       // purple for special case
+        };
+        // Current lesson and example index
+        let currentLesson = null;
+        let currentExampleIndex = 0;
+        // Tooltip functionality
+        const tooltip = document.getElementById('tooltip');
+        
+        function showTooltip(event, text) {
+            tooltip.textContent = text;
+            tooltip.classList.add('active');
+            
+            const rect = event.target.getBoundingClientRect();
+            tooltip.style.left = `${rect.left + rect.width / 2 - tooltip.offsetWidth / 2}px`;
+            tooltip.style.top = `${rect.top - tooltip.offsetHeight - 10}px`;
+        }
+        
+        function hideTooltip() {
+            tooltip.classList.remove('active');
+        }
+        // Highlight pronouns and verbs in a sentence
+        function highlightSentence(sentence) {
+            // Find relative pronouns
+            const pronounPattern = /\b(der|die|das|den|dem|des|deren|dessen|denen|was|wo|wer|wen|wem)\b/gi;
+            const verbPattern = /\b(\w+en|\w+eln|\w+ern|\w+te|\w+ete|\w+test|\w+testet|\w+te|\w+ten|\w+tet|\w+ten)\b(?=[^.!?]*$)/gi;
+            
+            let highlighted = sentence;
+            
+            // Highlight pronouns
+            highlighted = highlighted.replace(pronounPattern, (match) => {
+                const color = pronounColors[match.toLowerCase()] || '#ffffff';
+                return `<span class="pronoun-highlight" style="color: ${color}; background-color: ${color}20" data-pronoun="${match.toLowerCase()}" data-tooltip="Dies ist ein Relativpronomen im ${getCaseExplanation(match.toLowerCase())}">${match}</span>`;
+            });
+            
+            // Highlight verbs
+            highlighted = highlighted.replace(verbPattern, (match) => {
+                return `<span class="verb-highlight" style="color: #ffd700" data-verb="${match}" data-tooltip="In deutschen Relativsätzen steht das Verb immer am Ende">${match}</span>`;
+            });
+            
+            return highlighted;
+        }
+        // Get explanation for a pronoun case
+        function getCaseExplanation(pronoun) {
+            const explanations = {
+                'der': 'Nominativ maskulin',
+                'die': 'Nominativ feminin oder Plural',
+                'das': 'Nominativ neutral',
+                'den': 'Akkusativ maskulin',
+                'dem': 'Dativ maskulin oder neutral',
+                'des': 'Genitiv maskulin oder neutral',
+                'deren': 'Genitiv feminin oder Plural',
+                'dessen': 'Genitiv maskulin oder neutral',
+                'denen': 'Dativ Plural',
+                'was': 'wird für unbestimmte Pronomen verwendet',
+                'wo': 'wird für Orte verwendet',
+                'wer': 'wird für allgemeine Aussagen verwendet',
+                'wen': 'Akkusativ Form von \"wer\"',
+                'wem': 'Dativ Form von \"wer\"'
+            };
+            
+            return explanations[pronoun.toLowerCase()] || 'Relativpronomen';
+        }
+        // Initialize lesson cards
+        function initializeLessonCards() {
+            const container = document.getElementById('lessonCards');
+            
+            lessons.forEach(lesson => {
+                const card = document.createElement('div');
+                card.className = 'bg-white/10 backdrop-blur-sm rounded-xl p-6 cursor-pointer transition-all hover:scale-105 hover:bg-white/20';
+                card.innerHTML = `
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold" style="background-color: ${lesson.color}20; color: ${lesson.color}">
+                            ${lesson.id}
+                        </div>
+                        <h3 class="ml-4 text-xl font-bold">${lesson.title}</h3>
+                    </div>
+                    <p class="text-purple-200 mb-2">${lesson.subtitle}</p>
+                    <p class="text-sm opacity-80">${lesson.description}</p>
+                `;
+                
+                card.addEventListener('click', () => showLesson(lesson));
+                container.appendChild(card);
+            });
+        }
+        // Show lesson content
+        function showLesson(lesson) {
+            currentLesson = lesson;
+            currentExampleIndex = 0;
+            
+            document.getElementById('lessonCards').parentElement.classList.add('hidden');
+            document.getElementById('lessonContent').classList.remove('hidden');
+            
+            document.getElementById('lessonTitle').textContent = `${lesson.id}. ${lesson.title}`;
+            
+            // Set explanation content with quote style
+            const explanationContent = document.getElementById('explanationContent');
+            explanationContent.innerHTML = `
+                <div class="quote-box" style="border-left: 4px solid ${lesson.color};">
+                    <h2 class="font-bold" style="color: ${lesson.color};">Regel:</h2>
+                    <p>${lesson.description}</p>
+                </div>
+                <div class="quote-box" style="border-left: 4px solid ${lesson.color};">
+                    <h2 class="font-bold" style="color: ${lesson.color};">Deutsche Erklärung:</h2>
+                    <p>${lesson.germanExplanation}</p>
+                </div>
+                <div class="quote-box" style="border-left: 4px solid ${lesson.color};">
+                    <h2 class="font-bold" style="color: ${lesson.color};">Aserbaidschanische Erklärung:</h2>
+                    <p>${lesson.azerbaijanExplanation}</p>
+                </div>
+                <div class="quote-box" style="border-left: 4px solid ${lesson.color};">
+                    <h2 class="font-bold" style="color: ${lesson.color};">Warum es wichtig ist:</h2>
+                    <p>${lesson.importance}</p>
+                    <p class="mt-2 text-sm text-purple-200">${lesson.azerbaijanImportance}</p>
+                </div>
+            `;
+            
+            // Set examples
+            updateExamplesContainer();
+            
+            // Set up approach buttons
+            document.querySelectorAll('.approach-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('.approach-button').forEach(b => b.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    const approach = button.getAttribute('data-approach');
+                    showApproach(approach, lesson);
+                });
+            });
+            
+            // Set up back button
+            document.getElementById('backButton').addEventListener('click', () => {
+                document.getElementById('lessonContent').classList.add('hidden');
+                document.getElementById('lessonCards').parentElement.classList.remove('hidden');
+                
+                // Hide all approach containers
+                document.getElementById('animationContainer').classList.add('hidden');
+                document.getElementById('quizContainer').classList.add('hidden');
+            });
+        }
+        // Update examples container with current example
+        function updateExamplesContainer() {
+            const examplesContainer = document.getElementById('examplesContainer');
+            examplesContainer.innerHTML = '';
+            
+            // Create navigation
+            const navDiv = document.createElement('div');
+            navDiv.className = 'flex justify-between items-center mb-4';
+            navDiv.innerHTML = `
+                <button id="prevExample" class="px-3 py-1 bg-purple-700 hover:bg-purple-600 rounded-lg transition ${currentExampleIndex === 0 ? 'opacity-50 cursor-not-allowed' : ''}">
+                    ← Zurück
+                </button>
+                <span class="text-sm">Beispiel ${currentExampleIndex + 1} von ${currentLesson.examples.length}</span>
+                <button id="nextExample" class="px-3 py-1 bg-purple-700 hover:bg-purple-600 rounded-lg transition ${currentExampleIndex === currentLesson.examples.length - 1 ? 'opacity-50 cursor-not-allowed' : ''}">
+                    Weiter →
+                </button>
+            `;
+            examplesContainer.appendChild(navDiv);
+            
+            // Add example
+            const example = currentLesson.examples[currentExampleIndex];
+            const exampleCard = document.createElement('div');
+            exampleCard.className = 'bg-white/5 rounded-lg p-4';
+            exampleCard.innerHTML = `
+                <div class="text-lg mb-2">
+                    ${highlightSentence(example.german)}
+                </div>
+                <div class="translation">
+                    ${example.azerbaijan}
+                </div>
+            `;
+            examplesContainer.appendChild(exampleCard);
+            
+            // Add event listeners for navigation
+            document.getElementById('prevExample').addEventListener('click', () => {
+                if (currentExampleIndex > 0) {
+                    currentExampleIndex--;
+                    updateExamplesContainer();
+                    
+                    // If an approach is active, update it too
+                    const activeApproach = document.querySelector('.approach-button.active');
+                    if (activeApproach) {
+                        const approach = activeApproach.getAttribute('data-approach');
+                        showApproach(approach, currentLesson);
+                    }
+                }
+            });
+            
+            document.getElementById('nextExample').addEventListener('click', () => {
+                if (currentExampleIndex < currentLesson.examples.length - 1) {
+                    currentExampleIndex++;
+                    updateExamplesContainer();
+                    
+                    // If an approach is active, update it too
+                    const activeApproach = document.querySelector('.approach-button.active');
+                    if (activeApproach) {
+                        const approach = activeApproach.getAttribute('data-approach');
+                        showApproach(approach, currentLesson);
+                    }
+                }
+            });
+            
+            // Add event listeners for tooltips
+            setTimeout(() => {
+                document.querySelectorAll('.pronoun-highlight, .verb-highlight').forEach(element => {
+                    element.addEventListener('mouseenter', (e) => {
+                        const tooltipText = element.getAttribute('data-tooltip');
+                        showTooltip(e, tooltipText);
+                    });
+                    
+                    element.addEventListener('mouseleave', hideTooltip);
+                });
+            }, 100);
+        }
+        // Show different learning approaches
+        function showApproach(approach, lesson) {
+            // Hide all containers first
+            document.getElementById('animationContainer').classList.add('hidden');
+            document.getElementById('quizContainer').classList.add('hidden');
+            
+            if (approach === 'step-by-step' || approach === 'color-coding') {
+                document.getElementById('animationContainer').classList.remove('hidden');
+                setupStepByStepAnimation(lesson, approach);
+            } else if (approach === 'quiz') {
+                document.getElementById('quizContainer').classList.remove('hidden');
+                setupDragAndDropQuiz(lesson);
+            } else if (approach === 'interactive') {
+                document.getElementById('animationContainer').classList.remove('hidden');
+                setupInteractiveAnimation(lesson);
+            }
+        }
+        // Setup step-by-step animation
+        function setupStepByStepAnimation(lesson, approach) {
+            const example = lesson.examples[currentExampleIndex].german;
+            const sentenceAnimation = document.getElementById('sentenceAnimation');
+            const verbArrow = document.getElementById('verbArrow');
+            
+            // Reset animation
+            sentenceAnimation.innerHTML = '';
+            verbArrow.style.opacity = '0';
+            
+            // Split sentence into parts with spaces preserved
+            const parts = example.split(/(\s+|,)/).filter(part => part.trim() !== '');
+            
+            // Create word elements
+            const wordElements = [];
+            parts.forEach(part => {
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'word-segment';
+                wordSpan.textContent = part;
+                wordSpan.style.opacity = '0';
+                wordSpan.style.transform = 'translateY(20px)';
+                sentenceAnimation.appendChild(wordSpan);
+                wordElements.push(wordSpan);
+            });
+            
+            // Set up animation controls
+            document.getElementById('playAnimation').onclick = () => {
+                // Animate words appearing one by one
+                gsap.to(wordElements, {
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.5,
+                    stagger: 0.2,
+                    ease: "back.out(1.7)"
+                });
+                
+                // Find and animate the verb
+                setTimeout(() => {
+                    const verbPattern = /\b(\w+en|\w+eln|\w+ern|\w+te|\w+ete|\w+test|\w+testet|\w+te|\w+ten|\w+tet|\w+ten)\b(?=[^.!?]*$)/gi;
+                    const verbMatch = example.match(verbPattern);
+                    
+                    if (verbMatch) {
+                        const verb = verbMatch[0];
+                        const verbElement = Array.from(wordElements).find(el => el.textContent.includes(verb));
+                        
+                        if (verbElement) {
+                            // Get position of verb element
+                            const verbRect = verbElement.getBoundingClientRect();
+                            const containerRect = sentenceAnimation.getBoundingClientRect();
+                            
+                            // Position arrow
+                            verbArrow.style.left = `${verbRect.left - containerRect.left + verbRect.width / 2}px`;
+                            verbArrow.style.top = `${verbRect.top - containerRect.top + verbRect.height / 2}px`;
+                            verbArrow.style.width = '150px';
+                            verbArrow.style.transform = 'rotate(30deg)';
+                            
+                            // Show arrow
+                            gsap.to(verbArrow, {
+                                opacity: 1,
+                                duration: 0.5
+                            });
+                            
+                            // Highlight verb with color
+                            if (approach === 'color-coding') {
+                                verbElement.style.color = '#ffd700';
+                                verbElement.style.fontWeight = 'bold';
+                                verbElement.style.backgroundColor = 'rgba(255, 215, 0, 0.3)';
+                            }
+                            
+                            // Show explanation tooltip
+                            const tooltip = document.createElement('div');
+                            tooltip.className = 'absolute bg-black/80 text-white p-3 rounded-lg text-sm max-w-xs';
+                            tooltip.style.left = `${verbRect.left - containerRect.left + verbRect.width / 2}px`;
+                            tooltip.style.top = `${verbRect.top - containerRect.top - 60}px`;
+                            tooltip.textContent = 'In deutschen Relativsätzen steht das Verb immer am Ende';
+                            sentenceAnimation.appendChild(tooltip);
+                            
+                            gsap.fromTo(tooltip, 
+                                { opacity: 0, y: 10 },
+                                { opacity: 1, y: 0, duration: 0.5 }
+                            );
+                        }
+                    }
+                    
+                    // If color-coding approach, also highlight pronouns
+                    if (approach === 'color-coding') {
+                        const pronounPattern = /\b(der|die|das|den|dem|des|deren|dessen|denen|was|wo|wer|wen|wem)\b/gi;
+                        parts.forEach((part, index) => {
+                            if (pronounPattern.test(part)) {
+                                const color = pronounColors[part.toLowerCase()] || '#ffffff';
+                                wordElements[index].style.color = color;
+                                wordElements[index].style.fontWeight = 'bold';
+                                wordElements[index].style.backgroundColor = `${color}20`;
+                            }
+                        });
+                    }
+                }, 1000);
+            };
+            
+            document.getElementById('resetAnimation').onclick = () => {
+                // Reset all elements
+                gsap.to(wordElements, {
+                    opacity: 0,
+                    y: 20,
+                    duration: 0.3
+                });
+                
+                gsap.to(verbArrow, {
+                    opacity: 0,
+                    duration: 0.3
+                });
+                
+                // Remove any tooltips
+                const tooltips = sentenceAnimation.querySelectorAll('.absolute');
+                tooltips.forEach(tooltip => tooltip.remove());
+            };
+        }
+        // Setup interactive animation
+        function setupInteractiveAnimation(lesson) {
+            const example = lesson.examples[currentExampleIndex].german;
+            const sentenceAnimation = document.getElementById('sentenceAnimation');
+            
+            // Reset animation
+            sentenceAnimation.innerHTML = '';
+            
+            // Create interactive sentence with proper spacing
+            const parts = example.split(/(\s+|,)/).filter(part => part.trim() !== '');
+            
+            parts.forEach(part => {
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'word-segment';
+                
+                // Check if it's a pronoun or verb
+                const pronounPattern = /\b(der|die|das|den|dem|des|deren|dessen|denen|was|wo|wer|wen|wem)\b/gi;
+                const verbPattern = /\b(\w+en|\w+eln|\w+ern|\w+te|\w+ete|\w+test|\w+testet|\w+te|\w+ten|\w+tet|\w+ten)\b(?=[^.!?]*$)/gi;
+                
+                if (pronounPattern.test(part)) {
+                    const color = pronounColors[part.toLowerCase()] || '#ffffff';
+                    wordSpan.innerHTML = `<span class="pronoun-highlight" style="color: ${color}; background-color: ${color}20" data-pronoun="${part.toLowerCase()}" data-tooltip="Dies ist ein Relativpronomen im ${getCaseExplanation(part.toLowerCase())}">${part}</span>`;
+                } else if (verbPattern.test(part)) {
+                    wordSpan.innerHTML = `<span class="verb-highlight" style="color: #ffd700" data-verb="${part}" data-tooltip="In deutschen Relativsätzen steht das Verb immer am Ende">${part}</span>`;
+                } else {
+                    wordSpan.textContent = part;
+                }
+                
+                sentenceAnimation.appendChild(wordSpan);
+            });
+            
+            // Add click event listeners
+            setTimeout(() => {
+                document.querySelectorAll('.pronoun-highlight, .verb-highlight').forEach(element => {
+                    element.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        
+                        // Create explanation box (smaller text)
+                        const explanation = document.createElement('div');
+                        explanation.className = 'interactive-explanation';
+                        explanation.style.left = `${e.target.offsetLeft}px`;
+                        explanation.style.top = `${e.target.offsetTop + e.target.offsetHeight + 10}px`;
+                        
+                        if (element.classList.contains('pronoun-highlight')) {
+                            const pronoun = element.getAttribute('data-pronoun');
+                            explanation.innerHTML = `
+                                <h3 style="font-weight: bold; color: ${pronounColors[pronoun]}; margin-bottom: 4px;">Relativpronomen: ${pronoun}</h3>
+                                <p style="font-size: 11px;">${getCaseExplanation(pronoun)}</p>
+                                <p style="font-size: 11px; margin-top: 4px;">Dieses Pronomen bezieht sich auf das Nomen im Hauptsatz.</p>
+                            `;
+                        } else {
+                            const verb = element.getAttribute('data-verb');
+                            explanation.innerHTML = `
+                                <h3 style="font-weight: bold; color: #ffd700; margin-bottom: 4px;">Verb: ${verb}</h3>
+                                <p style="font-size: 11px;">In deutschen Relativsätzen muss das Verb am Ende stehen.</p>
+                            `;
+                        }
+                        
+                        sentenceAnimation.appendChild(explanation);
+                        
+                        // Add close button
+                        const closeBtn = document.createElement('button');
+                        closeBtn.className = 'absolute top-1 right-1 text-white';
+                        closeBtn.innerHTML = '×';
+                        closeBtn.style.fontSize = '14px';
+                        closeBtn.onclick = () => explanation.remove();
+                        explanation.appendChild(closeBtn);
+                    });
+                });
+            }, 100);
+        }
+        // Setup drag and drop quiz
+        function setupDragAndDropQuiz(lesson) {
+            const example = lesson.examples[currentExampleIndex].german;
+            const sentenceBuilder = document.getElementById('sentenceBuilder');
+            const dropZone = document.getElementById('dropZone');
+            const quizFeedback = document.getElementById('quizFeedback');
+            
+            // Reset
+            sentenceBuilder.innerHTML = '';
+            dropZone.innerHTML = 'Verb hier ablegen';
+            dropZone.className = 'drop-zone';
+            quizFeedback.classList.add('hidden');
+            
+            // Split sentence into parts with spaces preserved
+            const parts = example.split(/(\s+|,)/).filter(part => part.trim() !== '');
+            
+            // Find the verb
+            const verbPattern = /\b(\w+en|\w+eln|\w+ern|\w+te|\w+ete|\w+test|\w+testet|\w+te|\w+ten|\w+tet|\w+ten)\b(?=[^.!?]*$)/gi;
+            const verbMatch = example.match(verbPattern);
+            const verb = verbMatch ? verbMatch[0] : '';
+            
+            // Create word boxes
+            parts.forEach(part => {
+                const wordBox = document.createElement('div');
+                wordBox.className = 'word-box';
+                wordBox.textContent = part;
+                
+                // Make verb draggable
+                if (part === verb) {
+                    wordBox.draggable = true;
+                    wordBox.classList.add('draggable');
+                    wordBox.id = 'draggable-verb';
+                    
+                    wordBox.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', part);
+                        wordBox.style.opacity = '0.5';
+                    });
+                    
+                    wordBox.addEventListener('dragend', () => {
+                        wordBox.style.opacity = '1';
+                    });
+                }
+                
+                sentenceBuilder.appendChild(wordBox);
+            });
+            
+            // Set up drop zone
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                
+                const draggedVerb = e.dataTransfer.getData('text/plain');
+                
+                if (draggedVerb === verb) {
+                    // Correct
+                    dropZone.textContent = draggedVerb;
+                    dropZone.classList.add('correct');
+                    
+                    quizFeedback.innerHTML = `
+                        <div class="bg-green-900/30 border border-green-500 rounded-lg p-4">
+                            <h3 class="font-bold text-green-300 mb-2">Richtig!</h3>
+                            <p>In deutschen Relativsätzen steht das Verb am Ende.</p>
+                        </div>
+                    `;
+                    quizFeedback.classList.remove('hidden');
+                } else {
+                    // Incorrect
+                    dropZone.classList.add('incorrect');
+                    
+                    quizFeedback.innerHTML = `
+                        <div class="bg-red-900/30 border border-red-500 rounded-lg p-4">
+                            <h3 class="font-bold text-red-300 mb-2">Versuchen Sie es erneut</h3>
+                            <p>Denken Sie daran: In deutschen Relativsätzen muss das Verb am Ende stehen.</p>
+                        </div>
+                    `;
+                    quizFeedback.classList.remove('hidden');
+                    
+                    // Reset after delay
+                    setTimeout(() => {
+                        dropZone.classList.remove('incorrect');
+                        dropZone.innerHTML = 'Verb hier ablegen';
+                    }, 2000);
+                }
+            });
+        }
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeLessonCards();
+        });
+    </script>
+</body>
+</html>
